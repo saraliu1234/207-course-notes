@@ -55,40 +55,41 @@ public class OrderSummary {
    * @param itemPrices the price of each item, in the same order as {@code itemNames}
    * @return the formatted summary, with lines separated by {@code \n}
    */
-  public static String summarize(String customer, String[] itemNames, double[] itemPrices) {
-    // TODO (Slide Statements, 13.6): these three declarations are a long way from
-    //      the code that first uses them. Slide each one down to its first use.
-    double subtotal = 0.0;
-    int premiumCount = 0;
-    double discount = 0.0;
+  private static final double minimumDiscount = 200.0;
+  private static final double minimumPremiumPrice = 100.0;
+  private static final double discountRate = 0.10;
+  private static final double taxRate = 0.13;
 
-    // TODO (Split Loop, 13.5): this single loop does two unrelated jobs —
+  public static String summarize(String customer, String[] itemNames, double[] itemPrices) {
+    // DONE (Slide Statements, 13.6): these three declarations are a long way from
+    //      the code that first uses them. Slide each one down to its first use.
+
+    // DONE (Split Loop, 13.5): this single loop does two unrelated jobs —
     //      accumulating the subtotal and counting premium items. Split it into
     //      two loops, then consider Extract Method (13.2) on each one.
-    for (int i = 0; i < itemPrices.length; i++) {
-      subtotal += itemPrices[i];
-      if (itemPrices[i] >= 100.0) {
-        premiumCount++;
-      }
-    }
+    double subtotal = getSubtotal(itemPrices);
+    int premiumCount = getPremiumCount(itemPrices);
 
-    // TODO: replace the magic numbers below with named constants.
-    if (subtotal > 200.0) {
-      discount = subtotal * 0.10;
+    // DONE: replace the magic numbers below with named constants.
+    double discount = 0.0;
+    if (subtotal > minimumDiscount) {
+      discount = subtotal * discountRate;
     }
     double taxable = subtotal - discount;
-    double tax = taxable * 0.13;
+    double tax = taxable * taxRate;
     double total = taxable + tax;
 
-    // TODO (Extract Method, 13.2): everything from here down is one job —
+    // DONE (Extract Method, 13.2): everything from here down is one job —
     //      formatting the report. Pull it out into its own well-named method
     //      (and the per-item line into a second one).
+    return getString(customer, itemNames, itemPrices, premiumCount, subtotal, discount, tax, total);
+  }
+
+  private static String getString(String customer, String[] itemNames, double[] itemPrices, int premiumCount, double subtotal, double discount, double tax, double total) {
     StringBuilder report = new StringBuilder();
     report.append("Order summary for ").append(customer).append("\n");
     report.append("----------------------\n");
-    for (int i = 0; i < itemNames.length; i++) {
-      report.append(String.format(Locale.US, "%s: $%.2f\n", itemNames[i], itemPrices[i]));
-    }
+    extracted(itemNames, itemPrices, report);
     report.append(String.format(Locale.US, "Items: %d\n", itemNames.length));
     report.append(String.format(Locale.US, "Premium items: %d\n", premiumCount));
     report.append(String.format(Locale.US, "Subtotal: $%.2f\n", subtotal));
@@ -96,5 +97,29 @@ public class OrderSummary {
     report.append(String.format(Locale.US, "Tax: $%.2f\n", tax));
     report.append(String.format(Locale.US, "Total: $%.2f", total));
     return report.toString();
+  }
+
+  private static void extracted(String[] itemNames, double[] itemPrices, StringBuilder report) {
+    for (int i = 0; i < itemNames.length; i++) {
+      report.append(String.format(Locale.US, "%s: $%.2f\n", itemNames[i], itemPrices[i]));
+    }
+  }
+
+  private static int getPremiumCount(double[] itemPrices) {
+    int premiumCount = 0;
+    for (int i = 0; i < itemPrices.length; i++) {
+      if (itemPrices[i] >= minimumPremiumPrice) {
+        premiumCount++;
+      }
+    }
+    return premiumCount;
+  }
+
+  private static double getSubtotal(double[] itemPrices) {
+    double subtotal = 0.0;
+    for (int i = 0; i < itemPrices.length; i++) {
+      subtotal += itemPrices[i];
+    }
+    return subtotal;
   }
 }
